@@ -44,24 +44,22 @@ teachers and venues.
 - The project is also a place to experiment with storage models — relational, RDF and
   property graph — over the same data.
 
-## Try it
+## What is here
 
-The repository holds the ontology, the example queries and the tools, but no data. One recording
-with everything filled in (`ontology/examples.ttl`) is enough to try them. The full graph is not published.
+The ontology, and how it is meant to be used. The knowledge graph itself is not public.
+
+- `ontology/tgo.ttl` — the ontology
+- `ontology/examples.ttl` — one real recording described with it
+- `docs/competency-questions.md` — the questions the model has to answer
+- `queries/` — those questions in SPARQL, written for the full graph
+- `src/tangology/graph/` — the tools the graph is queried and browsed with
+
+To browse the ontology and the example as diagrams, on http://localhost:8766:
 
 ```sh
-python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-export PYTHONPATH=src
-python -m tangology.graph load ontology/examples.ttl    # the example + the ontology -> data/graph/store
-python -m tangology.graph serve                         # query page on http://localhost:8767
-python -m pytest tests
-python review_ontology.py                               # browse the ontology on http://localhost:8766
+pip install rdflib
+python review_ontology.py
 ```
-
-- `ontology/tgo.ttl` — the ontology, `ontology/examples.ttl` — one recording described with it
-- `docs/competency-questions.md` — the questions the model has to answer
-- `queries/` — those questions in SPARQL
-- `src/tangology/graph/` — load, query and serve a graph
 
 ## Data and sources
 
