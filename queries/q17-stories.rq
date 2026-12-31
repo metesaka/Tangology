@@ -1,0 +1,7 @@
+# Q17. What is the story behind this song? (TodoTango stories and biographies that mention any work titled "La cumparsita")
+SELECT ?kind ?title ?lang ?page (COUNT(DISTINCT ?w) AS ?works) WHERE {
+  ?w dcterms:title "La cumparsita" . ?d dcterms:references ?w .
+  ?d dcterms:type ?kind ; dcterms:title ?title ; foaf:page ?page . OPTIONAL { ?d dcterms:language ?lang }
+}
+GROUP BY ?kind ?title ?lang ?page
+ORDER BY DESC(?kind) ?lang ?title

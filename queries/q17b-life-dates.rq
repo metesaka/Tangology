@@ -1,0 +1,8 @@
+# When were the singers of Troilo's orchestra born and when did they die (and do the sources agree)?
+SELECT DISTINCT ?singer ?born ?died ?conflict WHERE {
+  ?rec tgo:leader agent:118 ; mo:singer ?s . ?s foaf:name ?singer .
+  OPTIONAL { ?s tgo:birth ?b . ?b rdfs:label ?born . OPTIONAL { ?b tgo:dateConflict ?bc } }
+  OPTIONAL { ?s tgo:death ?d . ?d rdfs:label ?died . OPTIONAL { ?d tgo:dateConflict ?dc } }
+  BIND(COALESCE(?bc, false) || COALESCE(?dc, false) AS ?conflict)
+}
+ORDER BY ?born

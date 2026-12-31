@@ -1,0 +1,5 @@
+# Q6. Which singers recorded with more than one orchestra?
+SELECT ?singer (COUNT(DISTINCT ?l) AS ?orchestras) (GROUP_CONCAT(DISTINCT ?leader; separator=", ") AS ?with) WHERE {
+  ?rec mo:singer ?s ; tgo:leader ?l . ?s foaf:name ?singer . ?l foaf:name ?leader .
+}
+GROUP BY ?s ?singer HAVING (COUNT(DISTINCT ?l) > 1) ORDER BY DESC(?orchestras) LIMIT 200

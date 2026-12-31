@@ -1,0 +1,7 @@
+# Q19. Which recording is this audio file? (here every file whose path mentions "cumparsita")
+SELECT ?path ?recording ?level ?basis WHERE {
+  ?f tgo:path ?path FILTER(CONTAINS(LCASE(?path), "cumparsita"))
+  ?m tgo:matchedFile ?f ; tgo:matchedRecording/rdfs:label ?recording .
+  OPTIONAL { ?m tgo:matchLevel/skos:prefLabel ?level } OPTIONAL { ?m tgo:matchBasis ?basis }
+}
+ORDER BY ?path LIMIT 200

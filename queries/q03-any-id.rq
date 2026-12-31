@@ -1,0 +1,7 @@
+# Q3. Given any outside id (here the tango.info work T0370000024), which entity is it and what other ids does it have?
+SELECT ?entity ?label ?scheme ?value WHERE {
+  ?id rdf:value "T0370000024" . ?entity tgo:externalId ?id .
+  OPTIONAL { ?entity rdfs:label ?label }
+  ?entity tgo:externalId ?other . ?other rdf:value ?value ; tgo:scheme ?s . ?s skos:prefLabel ?scheme .
+}
+ORDER BY ?scheme

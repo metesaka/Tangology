@@ -1,0 +1,11 @@
+# Q5. Who sang with Troilo, year by year (from the recordings)?
+# Oxigraph's GROUP_CONCAT gives nothing when some rows lack the value, so the singers are gathered in their own subquery.
+SELECT ?year ?recordings ?singers WHERE {
+  { SELECT ?year (COUNT(DISTINCT ?rec) AS ?recordings) WHERE {
+      ?rec tgo:leader agent:118 ; event:time/tgo:earliest ?d . BIND(YEAR(?d) AS ?year)
+    } GROUP BY ?year }
+  OPTIONAL { SELECT ?year (GROUP_CONCAT(DISTINCT ?singer; separator=", ") AS ?singers) WHERE {
+      ?rec tgo:leader agent:118 ; event:time/tgo:earliest ?d ; mo:singer/foaf:name ?singer . BIND(YEAR(?d) AS ?year)
+    } GROUP BY ?year }
+}
+ORDER BY ?year

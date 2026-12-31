@@ -1,0 +1,9 @@
+# Q9b. Which recordings do the sources date differently, and what does each source say? (only the dates that don't fit the chosen one)
+SELECT DISTINCT ?rec ?what ?chosen ?by ?other ?otherBy WHERE {
+  ?rec event:time ?t ; rdfs:label ?what ; tgo:attestedTime ?a .
+  ?t tgo:dateConflict true ; rdfs:label ?chosen ; dcterms:source ?by ; tgo:earliest ?e ; tgo:latest ?l .
+  ?a rdfs:label ?other ; dcterms:source ?otherBy ; tgo:earliest ?ae ; tgo:latest ?al .
+  FILTER(?ae > ?l || ?al < ?e)
+}
+ORDER BY ?what
+LIMIT 500

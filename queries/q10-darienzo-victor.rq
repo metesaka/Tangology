@@ -1,0 +1,11 @@
+# Q10. D'Arienzo's discography on Victor 78s, by date, with disc and matrix numbers.
+SELECT ?date ?title ?singers ?disc ?matrix ?rec WHERE {
+  { SELECT ?rec (GROUP_CONCAT(DISTINCT ?sn; separator=", ") AS ?singers) WHERE {
+      ?rec tgo:leader agent:184 . OPTIONAL { ?rec mo:singer/foaf:name ?sn } } GROUP BY ?rec }
+  ?rec dcterms:title ?title ; event:time ?t ; mo:recorded_as ?sig .
+  ?sig mo:published_as ?side . ?d a tgo:Disc ; mo:record/mo:track ?side ; mo:label/foaf:name ?label ; rdfs:label ?disc .
+  FILTER(CONTAINS(?label, "Victor"))
+  OPTIONAL { ?sig tgo:matrixNumber ?matrix }
+  OPTIONAL { ?t rdfs:label ?date } OPTIONAL { ?t tgo:earliest ?e }
+}
+ORDER BY ?e ?matrix

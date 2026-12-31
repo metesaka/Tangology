@@ -1,0 +1,7 @@
+# Q20. Which Di Sarli–Rufino recordings are missing from my archive?
+SELECT ?date ?title ?rec WHERE {
+  ?rec tgo:leader agent:181 ; mo:singer agent:191 ; dcterms:title ?title ; event:time ?t .
+  FILTER NOT EXISTS { ?m tgo:matchedRecording ?rec }
+  OPTIONAL { ?t rdfs:label ?date } OPTIONAL { ?t tgo:earliest ?e }
+}
+ORDER BY ?e

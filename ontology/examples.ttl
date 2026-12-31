@@ -1,0 +1,140 @@
+# One real recording in the Tangology model: Ricardo Tanturi's orchestra plays "La cumparsita",
+# Buenos Aires, 18 November 1940, RCA Victor 39147, matrix 39643. The audio file is made up.
+# Shows decision 2 (one recording, many copies) and decision 3 (dates as spans, the source's text
+# kept, the other source's date in the shadow graph).
+
+@prefix tgo:     <urn:tango-ontology/ontology#> .
+@prefix mo:      <http://purl.org/ontology/mo/> .
+@prefix event:   <http://purl.org/NET/c4dm/event.owl#> .
+@prefix foaf:    <http://xmlns.com/foaf/0.1/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix geo:     <http://www.w3.org/2003/01/geo/wgs84_pos#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix agent:   <urn:tango-ontology/agent/> .
+@prefix work:    <urn:tango-ontology/work/> .
+@prefix rec:     <urn:tango-ontology/recording/> .
+@prefix release: <urn:tango-ontology/release/> .
+@prefix coll:    <urn:tango-ontology/collection/> .
+
+# ---------------------------------------------------------------- agents
+
+agent:368 a foaf:Person , mo:MusicArtist ;
+    foaf:name "Ricardo Tanturi" ;
+    tgo:leads agent:8606 .
+
+agent:8606 a tgo:Orchestra ;
+    foaf:name "Ricardo Tanturi y su orquesta típica" ;
+    tgo:ensembleType tgo:ensemble-orquesta-tipica ;
+    tgo:ledBy agent:368 .
+
+[] a mo:Membership ;
+    mo:artist agent:368 ;
+    mo:group agent:8606 ;
+    tgo:role tgo:role-leader ;
+    dcterms:source "MusicBrainz (member of band, eponymous); Discogs (group member, name in group name)" .
+
+agent:85 a foaf:Person , mo:MusicArtist ;
+    foaf:name "Gerardo Matos Rodríguez" .
+agent:29 a foaf:Person ; foaf:name "Pascual Contursi" .
+agent:259 a foaf:Person ; foaf:name "Enrique Maroni" .
+
+# ---------------------------------------------------------------- work
+
+work:1022 a mo:MusicalWork ;
+    dcterms:title "La cumparsita" ;
+    mo:genre tgo:genre-tango ;
+    tgo:composer agent:85 ;
+    tgo:lyricist agent:85 , agent:29 , agent:259 ;
+    tgo:externalId [ a tgo:ExternalId ; tgo:scheme tgo:id-tango-info ; rdf:value "T0370000024" ] ,
+                   [ a tgo:ExternalId ; tgo:scheme tgo:id-todotango ; rdf:value "25" ] .
+
+[] a mo:Composition ;
+    mo:produced_work work:1022 ;
+    mo:composer agent:85 .
+
+# ---------------------------------------------------------------- the recording (decision 2)
+
+rec:14063 a mo:Performance ;
+    rdfs:label "La cumparsita — Ricardo Tanturi, 1940-11-18" ;
+    mo:performance_of work:1022 ;
+    tgo:leader agent:368 ;
+    tgo:orchestra agent:8606 ;
+    tgo:instrumental true ;
+    mo:genre tgo:genre-tango ;
+    event:place [ a geo:SpatialThing ; rdfs:label "Buenos Aires" ] ;
+    event:time rec:14063-date ;
+    tgo:attestedTime rec:14063-date-todotango ;
+    mo:recorded_as rec:14063-signal ;
+    tgo:externalId [ a tgo:ExternalId ; tgo:scheme tgo:id-tango-info ; rdf:value "T0370000024#353" ] ,
+                   [ a tgo:ExternalId ; tgo:scheme tgo:id-todotango ; rdf:value "732-4" ] .
+
+# The date (decision 3): the chosen one in the main graph, every source's in the shadow graph.
+rec:14063-date a tgo:DateSpan ;
+    tgo:earliest "1940-11-18"^^xsd:date ;
+    tgo:latest "1940-11-18"^^xsd:date ;
+    tgo:datePrecision tgo:precision-day ;
+    tgo:dateAsGiven "1940-11-18" ;
+    tgo:dateConflict false ;
+    dcterms:source "tango.info" .
+
+rec:14063-date-todotango a tgo:DateSpan ;
+    tgo:earliest "1940-11-18"^^xsd:date ;
+    tgo:latest "1940-11-18"^^xsd:date ;
+    tgo:datePrecision tgo:precision-day ;
+    tgo:dateAsGiven "18-11-1940" ;
+    dcterms:source "TodoTango" .
+
+# The master: what was cut in the studio. Every copy below carries this sound.
+rec:14063-signal a mo:Signal ;
+    tgo:matrixNumber "39643" ;
+    mo:duration "168100.0"^^xsd:float ;
+    mo:musicbrainz_guid "b00dc625-97e5-4267-b2ae-4988b79fd85f" ;
+    mo:published_as release:victor-39147-a , release:00828767206424-1-1 .
+
+# ---------------------------------------------------------------- copies
+
+# The 78 rpm issue: RCA Victor 39147, "La cumparsita" backed with "Argañaraz".
+release:victor-39147 a tgo:Disc ;
+    dcterms:title "La cumparsita || Argañaraz" ;
+    mo:label [ a mo:Label ; foaf:name "RCA Victor" ] ;
+    tgo:discNumber "39147" ;
+    mo:record [ a mo:Record ; mo:track release:victor-39147-a ] .
+
+release:victor-39147-a a mo:Track ;
+    dcterms:title "La cumparsita" .
+
+# A CD reissue (tango.info product 00828767206424, track 1).
+release:00828767206424 a mo:Release ;
+    dcterms:title "Ricardo Tanturi | 1940/1948" ;
+    mo:catalogue_number "EU-17035" ;
+    mo:ean "00828767206424" ;
+    mo:record [ a mo:Record ; mo:track release:00828767206424-1-1 ] .
+
+release:00828767206424-1-1 a mo:Track ;
+    dcterms:title "La cumparsita" ;
+    mo:track_number 1 ;
+    mo:duration "164000.0"^^xsd:float .
+
+# A file in a collection whose labels are trusted: its label names this recording.
+coll:mine a tgo:Collection ;
+    rdfs:label "My collection" ;
+    tgo:labelsTrusted true .
+
+_:file a mo:AudioFile ;
+    tgo:inCollection coll:mine ;
+    tgo:path "/music/Ricardo Tanturi/La cumparsita (1940).mp3" ;
+    tgo:durationSeconds 163.27 ;
+    tgo:bitrateKbps 256 ;
+    mo:encodes rec:14063-signal .
+
+[] a tgo:Match ;
+    tgo:matchedFile _:file ;
+    tgo:matchedRecording rec:14063 ;
+    tgo:matchLevel tgo:match-trusted-label ;
+    tgo:matchBasis "label: title, orchestra, instrumental, 1940" .
+
+# Ranking the copies (decision 2) waits for the audio pass; when measured it reads:
+#   release:00828767206424-1-1 tgo:qualityRank 1 .   _:file tgo:qualityRank 2 .
+#   rec:14063-signal tgo:preferredCopy release:00828767206424-1-1 .

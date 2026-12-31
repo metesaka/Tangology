@@ -1,0 +1,10 @@
+# Q11. Which Di Sarli recordings were made on the same day, in matrix order?
+SELECT ?day (COUNT(?rec) AS ?recordings) (GROUP_CONCAT(?item; separator=" · ") AS ?inOrder) WHERE {
+  { SELECT ?day ?rec ?item WHERE {
+      ?rec tgo:leader agent:181 ; event:time ?t ; dcterms:title ?title ; mo:recorded_as ?sig .
+      ?t tgo:datePrecision tgo:precision-day ; tgo:earliest ?day .
+      OPTIONAL { ?sig tgo:matrixNumber ?mx }
+      BIND(IF(BOUND(?mx), CONCAT(?title, " (", ?mx, ")"), ?title) AS ?item)
+    } ORDER BY ?mx }
+}
+GROUP BY ?day HAVING (COUNT(?rec) > 1) ORDER BY ?day

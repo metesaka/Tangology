@@ -1,0 +1,13 @@
+# Q12. In which releases, streams, 78 transfers and files does this recording appear?
+SELECT ?kind ?what ?detail WHERE {
+  BIND(rec:14063 AS ?rec)
+  ?rec mo:recorded_as ?sig .
+  { ?sig mo:published_as ?track . ?record mo:track ?track . ?release mo:record ?record ; rdfs:label ?what .
+    BIND(IF(EXISTS { ?release a tgo:Disc }, "original disc", "release") AS ?kind)
+    OPTIONAL { ?release mo:label/foaf:name ?detail } }
+  UNION { ?s a mo:Stream ; mo:encodes ?sig . BIND("stream" AS ?kind) BIND(STR(?s) AS ?what) OPTIONAL { ?s foaf:page ?detail } }
+  UNION { ?x a tgo:Transfer ; mo:sampled_version_of ?sig ; dcterms:title ?what . BIND("78 transfer" AS ?kind) OPTIONAL { ?x foaf:page ?detail } }
+  UNION { ?f a mo:AudioFile ; mo:encodes ?sig ; tgo:path ?what . BIND("your file" AS ?kind)
+          OPTIONAL { ?m tgo:matchedFile ?f ; tgo:matchLevel/skos:prefLabel ?detail } }
+}
+ORDER BY ?kind ?what

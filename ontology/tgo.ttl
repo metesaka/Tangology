@@ -1,0 +1,724 @@
+# Tangology ontology (tgo:) — the tango extension of the Music Ontology.
+#
+# Scope: what competency questions Q1-Q17 (music) and Q19-Q21 (archive files) in
+# docs/competency-questions.md need, nothing more. DJ sets, dancers and events (Q22-Q29)
+# come later as their own modules.
+#
+# Decided (docs/competency-questions.md, "Decided"):
+#   - orchestras are entities: a person is tgo:memberOf an orchestra or tgo:leads it
+#     (tgo:leads is a sub-property of tgo:memberOf); memberships can carry dates and an instrument
+#   - pseudonyms are the same person: one agent, its names as tgo:nameVariant
+#   - decision 2: a re-recording is a new mo:Performance; a recording's copies (tracks on
+#     releases, transfers, files) all point to its one master mo:Signal and can be ranked by
+#     sound quality (tgo:qualityRank)
+#   - decision 3: every date is a tgo:DateSpan whose tgo:earliest is the placeholder the rest of
+#     the system sorts and filters by, while tgo:dateAsGiven keeps the source's own text
+# Proposals (open decisions 4-9; terms marked vs:term_status "testing" until settled):
+#   transfers as derived signals (4), roles as sub-properties of mo:performer (5), style
+#   periods as curated data (6), sessions derived by grouping (7), genre on both work and
+#   recording, two levels (9).
+#
+# Data URIs: urn:tango-ontology/{agent|work|recording|release|file}/{id}, ids stable
+# across rebuilds. A recording's master signal is
+# urn:tango-ontology/recording/{id}#signal.
+
+@prefix tgo:     <urn:tango-ontology/ontology#> .
+@prefix mo:      <http://purl.org/ontology/mo/> .
+@prefix event:   <http://purl.org/NET/c4dm/event.owl#> .
+@prefix time:    <http://www.w3.org/2006/time#> .
+@prefix foaf:    <http://xmlns.com/foaf/0.1/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix geo:     <http://www.w3.org/2003/01/geo/wgs84_pos#> .
+@prefix vs:      <http://www.w3.org/2003/06/sw-vocab-status/ns#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:tango-ontology/ontology> a owl:Ontology ;
+    dcterms:title "Tangology ontology"@en ;
+    dcterms:description """Argentine tango on top of the Music Ontology: orchestras and their
+members, recordings and their copies, uncertain dates, 78 rpm discs and matrix numbers,
+lyrics and stories, and the audio files of a personal archive."""@en ;
+    owl:versionInfo "0.1.0" ;
+    dcterms:created "2026-12-09"^^xsd:date ;
+    dcterms:license <https://opensource.org/licenses/MIT> ;
+    rdfs:seeAlso <http://purl.org/ontology/mo/> , <http://purl.org/NET/c4dm/event.owl> .
+
+
+#################################################################
+#   Agents: people, orchestras, memberships, names
+#################################################################
+
+tgo:Orchestra a owl:Class ;
+    rdfs:subClassOf mo:MusicGroup ;
+    rdfs:label "orchestra"@en , "orquesta"@es ;
+    rdfs:comment """A tango ensemble that records as a unit: an orquesta típica, a sexteto or
+quinteto, a guitar group accompanying a singer. One entity however it is billed ("Juan
+D'Arienzo y su Orquesta Típica", "Orquesta Típica Victor"); its kind is tgo:ensembleType.
+A name change with the same musicians is one orchestra; a leader's second, separate ensemble
+(Caló's "Orquesta de las Estrellas") is another."""@en ;
+    vs:term_status "stable" .
+
+tgo:birth a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain foaf:Person ;
+    rdfs:range tgo:DateSpan ;
+    rdfs:label "birth"@en , "nacimiento"@es ;
+    rdfs:comment "When the person was born. tgo:dateConflict when the sources cannot all be right."@en ;
+    vs:term_status "testing" .
+
+tgo:death a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain foaf:Person ;
+    rdfs:range tgo:DateSpan ;
+    rdfs:label "death"@en , "fallecimiento"@es ;
+    rdfs:comment "When the person died."@en ;
+    vs:term_status "testing" .
+
+# People by what they did: classes the graph
+# derives from the statements, so one person is as many as apply (Canaro: composer, leader,
+# musician). Nothing is asserted by hand; the definitions say which statement makes someone one.
+tgo:Composer a owl:Class ;
+    rdfs:subClassOf foaf:Person ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty [ owl:inverseOf tgo:composer ] ;
+                          owl:someValuesFrom mo:MusicalWork ] ;
+    rdfs:label "composer"@en , "compositor"@es ;
+    rdfs:comment "A person who wrote the music of at least one work (the object of tgo:composer), or whom a source calls one."@en ;
+    vs:term_status "testing" .
+
+tgo:Lyricist a owl:Class ;
+    rdfs:subClassOf foaf:Person ;
+    owl:equivalentClass [ a owl:Restriction ; owl:onProperty [ owl:inverseOf tgo:lyricist ] ;
+                          owl:someValuesFrom mo:MusicalWork ] ;
+    rdfs:label "lyricist"@en , "letrista"@es ;
+    rdfs:comment "A person who wrote the words of at least one work (the object of tgo:lyricist), or whom a source calls one."@en ;
+    vs:term_status "testing" .
+
+tgo:Singer a owl:Class ;
+    rdfs:subClassOf foaf:Person ;
+    rdfs:label "singer"@en , "cantor"@es ;
+    rdfs:comment "A person who sang on at least one recording (the object of mo:singer), sang with an orchestra (a membership with tgo:role-singer), or whom a source calls one."@en ;
+    vs:term_status "testing" .
+
+tgo:Leader a owl:Class ;
+    rdfs:subClassOf foaf:Person ;
+    rdfs:label "leader"@en , "director"@es ;
+    rdfs:comment "A person who led at least one ensemble (tgo:leads), is credited as tgo:leader of a recording, or whom a source calls one."@en ;
+    vs:term_status "testing" .
+
+tgo:Musician a owl:Class ;
+    rdfs:subClassOf foaf:Person ;
+    rdfs:label "musician"@en , "músico"@es ;
+    rdfs:comment "A person who played an instrument: in an ensemble (a membership with mo:primary_instrument), as a tgo:accompanist, or by a source's word for the person (then with mo:primary_instrument)."@en ;
+    vs:term_status "testing" .
+
+tgo:Arranger a owl:Class ;
+    rdfs:subClassOf foaf:Person ;
+    rdfs:label "arranger"@en , "arreglador"@es ;
+    rdfs:comment "A person who arranged for an orchestra, by a source's word for the person. Who arranged which recording is not known yet (Q7)."@en ;
+    vs:term_status "testing" .
+
+tgo:memberOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf mo:member_of ;
+    rdfs:domain foaf:Agent ;
+    rdfs:range mo:MusicGroup ;
+    rdfs:label "member of"@en ;
+    rdfs:comment """The agent plays, sings or directs in the group at some time. The inverse
+of mo:member. For when and on what, describe the mo:Membership (mo:artist, mo:group,
+event:time, mo:primary_instrument, tgo:role)."""@en ;
+    vs:term_status "stable" .
+
+tgo:leads a owl:ObjectProperty ;
+    rdfs:subPropertyOf tgo:memberOf ;
+    owl:inverseOf tgo:ledBy ;
+    rdfs:domain foaf:Agent ;
+    rdfs:range mo:MusicGroup ;
+    rdfs:label "leads"@en , "dirige"@es ;
+    rdfs:comment """The agent leads or directs the group. A sub-property of tgo:memberOf, so a
+question about members finds the leader too, and "Juan D'Arienzo" finds every recording of
+the orchestras he led."""@en ;
+    vs:term_status "stable" .
+
+tgo:ledBy a owl:ObjectProperty ;
+    rdfs:label "led by"@en ;
+    vs:term_status "stable" .
+
+tgo:role a owl:ObjectProperty ;
+    rdfs:domain mo:Membership ;
+    rdfs:range tgo:Role ;
+    rdfs:label "role"@en ;
+    rdfs:comment "What the member did in the group during the membership: tgo:role-leader, tgo:role-singer ..."@en ;
+    vs:term_status "testing" .
+
+tgo:ensembleType a owl:ObjectProperty ;
+    rdfs:domain mo:MusicGroup ;
+    rdfs:range skos:Concept ;
+    rdfs:label "ensemble type"@en ;
+    rdfs:comment "Orquesta típica, sexteto, cuarteto, conjunto de guitarras ... (tgo:EnsembleTypes)."@en ;
+    vs:term_status "testing" .
+
+tgo:nameVariant a owl:DatatypeProperty ;
+    rdfs:subPropertyOf rdfs:label ;
+    rdfs:range rdf:langString , xsd:string ;
+    rdfs:label "name variant"@en ;
+    rdfs:comment """Another name the same agent is known by: a spelling, a pseudonym, the real
+name. One agent per human (pseudonyms are the same person); foaf:name holds the name shown."""@en ;
+    vs:term_status "stable" .
+
+tgo:pseudonym a owl:DatatypeProperty ;
+    rdfs:subPropertyOf tgo:nameVariant ;
+    rdfs:label "pseudonym"@en , "seudónimo"@es ;
+    rdfs:comment "A stage or pen name (Guillermo Coral for Guillermo Rico)."@en ;
+    vs:term_status "stable" .
+
+tgo:realName a owl:DatatypeProperty ;
+    rdfs:subPropertyOf tgo:nameVariant ;
+    rdfs:label "real name"@en , "nombre real"@es ;
+    vs:term_status "stable" .
+
+
+#################################################################
+#   Works
+#################################################################
+# mo:MusicalWork with dcterms:title, mo:genre, mo:iswc, mo:lyrics. Composers through the
+# Music Ontology's composition event (mo:Composition mo:produced_work ?work; mo:composer ?agent),
+# with tgo:composer as the shortcut; lyricists have no Music Ontology term.
+
+tgo:composer a owl:ObjectProperty ;
+    rdfs:domain mo:MusicalWork ;
+    rdfs:range foaf:Agent ;
+    owl:propertyChainAxiom ( [ owl:inverseOf mo:produced_work ] mo:composer ) ;
+    rdfs:label "composer"@en , "compositor"@es ;
+    rdfs:comment "Shortcut for the composer of the mo:Composition that produced the work."@en ;
+    vs:term_status "stable" .
+
+tgo:lyricist a owl:ObjectProperty ;
+    rdfs:domain mo:MusicalWork ;
+    rdfs:range foaf:Agent ;
+    rdfs:label "lyricist"@en , "letrista"@es ;
+    rdfs:comment "Who wrote the words (Enrique Santos Discépolo for \"Cambalache\")."@en ;
+    vs:term_status "stable" .
+
+tgo:altTitle a owl:DatatypeProperty ;
+    rdfs:subPropertyOf dcterms:alternative ;
+    rdfs:label "alternative title"@en ;
+    rdfs:comment "Another title the work is known by (\"Oro muerto\" / \"Jirón porteño\")."@en ;
+    vs:term_status "stable" .
+
+
+#################################################################
+#   Recordings: performance, master signal, copies
+#################################################################
+# Decision 2. One recording = one mo:Performance that was recorded and issued: the work
+# (mo:performance_of), the orchestra (tgo:orchestra) or soloist, its leader (tgo:leader), the
+# singers (mo:singer), the day (event:time) and place (event:place). A re-recording, even by the
+# same orchestra and singer, is a new performance. The performance was mo:recorded_as one
+# master mo:Signal: the recording itself, with its length (mo:duration), matrix number and ISRC.
+# Everything that carries that sound is a copy of the master: a track on a release
+# (mo:published_as), an online stream or a file (mo:encodes), a transfer of a 78 (tgo:Transfer).
+# Copies of one recording differ in sound quality; tgo:qualityRank orders them.
+
+tgo:orchestra a owl:ObjectProperty ;
+    rdfs:subPropertyOf mo:performer ;
+    rdfs:domain mo:Performance ;
+    rdfs:range mo:MusicGroup ;
+    rdfs:label "orchestra"@en , "orquesta"@es ;
+    rdfs:comment "The ensemble that played the performance."@en ;
+    vs:term_status "stable" .
+
+tgo:leader a owl:ObjectProperty ;
+    rdfs:subPropertyOf mo:performer ;
+    rdfs:domain mo:Performance ;
+    rdfs:range foaf:Agent ;
+    rdfs:label "leader"@en , "director"@es ;
+    rdfs:comment """Who led the ensemble on this performance (Carlos Di Sarli on his orchestra's
+recordings). Stated per performance because orchestras changed leaders over time (the Orquesta
+Típica Victor had several)."""@en ;
+    vs:term_status "stable" .
+
+tgo:accompanist a owl:ObjectProperty ;
+    rdfs:subPropertyOf mo:performer ;
+    rdfs:domain mo:Performance ;
+    rdfs:range foaf:Person ;
+    rdfs:label "accompanist"@en , "acompañante"@es ;
+    rdfs:comment "A musician backing the singer when no one leads (Gardel's guitarists Barbieri, Ricardo, Aguilar). Not a tgo:leader."@en ;
+    vs:term_status "testing" .
+
+tgo:estribillista a owl:ObjectProperty ;
+    rdfs:subPropertyOf mo:singer ;
+    rdfs:domain mo:Performance ;
+    rdfs:range foaf:Agent ;
+    rdfs:label "estribillista"@es , "refrain singer"@en ;
+    rdfs:comment "A singer who sings only the refrain, the orchestra carrying the piece (1920s-30s)."@en ;
+    vs:term_status "testing" .
+
+tgo:instrumental a owl:DatatypeProperty ;
+    rdfs:domain mo:Performance ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "instrumental"@en ;
+    rdfs:comment "True when nobody sings: tells \"instrumental\" apart from \"singer unknown\"."@en ;
+    vs:term_status "stable" .
+
+tgo:matrixNumber a owl:DatatypeProperty ;
+    rdfs:domain mo:Signal ;
+    rdfs:range xsd:string ;
+    rdfs:label "matrix number"@en , "número de matriz"@es ;
+    rdfs:comment """The label's number for the recorded take (Odeon 16417), as the label wrote it.
+It identifies the master, so it sits on the signal; the disc it was issued on has its own
+number (tgo:discNumber)."""@en ;
+    vs:term_status "stable" .
+
+tgo:Transfer a owl:Class ;
+    rdfs:subClassOf mo:DigitalSignal ;
+    rdfs:label "transfer"@en , "transferencia"@es ;
+    rdfs:comment """One digitisation of a recording: a 78 rpm disc (or tape) played and sampled, by
+someone, at some speed, perhaps restored. mo:sampled_version_of (or mo:derived_from) the
+master. Tracks and files that carry a known transfer point to it rather than to the master."""@en ;
+    vs:term_status "testing" .
+
+tgo:sourceItem a owl:DatatypeProperty ;
+    rdfs:domain tgo:Transfer ;
+    rdfs:range xsd:string ;
+    rdfs:label "source item"@en ;
+    rdfs:comment "What was played for the transfer (a collector's 78, a label's tape), as described."@en ;
+    vs:term_status "testing" .
+
+tgo:qualityRank a owl:DatatypeProperty ;
+    rdfs:range xsd:positiveInteger ;
+    rdfs:label "quality rank"@en ;
+    rdfs:comment """Among the copies of one recording (tracks, transfers, files), 1 is the best
+sounding. Lets a player or a tagger pick a copy, and a bad transfer be set aside without
+being deleted."""@en ;
+    vs:term_status "testing" .
+
+tgo:qualityScore a owl:DatatypeProperty ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "quality score"@en ;
+    rdfs:comment "Measured sound quality of a copy, 0 (unusable) to 1 (best known); how it is measured is stated with dcterms:source."@en ;
+    vs:term_status "testing" .
+
+tgo:pitchDeviationCents a owl:DatatypeProperty ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "pitch deviation (cents)"@en ;
+    rdfs:comment "How far a copy runs from concert pitch, in cents; a 78 played too fast is positive."@en ;
+    vs:term_status "testing" .
+
+tgo:preferredCopy a owl:ObjectProperty ;
+    rdfs:domain mo:Signal ;
+    rdfs:label "preferred copy"@en ;
+    rdfs:comment "The copy (a mo:Track, mo:MusicalItem or tgo:Transfer) to play when nothing else is asked for."@en ;
+    vs:term_status "testing" .
+
+
+#################################################################
+#   Releases: 78 rpm discs, labels, issue
+#################################################################
+# Album releases are mo:Release / mo:Record / mo:Track with mo:label, mo:catalogue_number,
+# mo:ean, mo:track_number. A 78 rpm disc is a tgo:Disc: label + disc number, two sides.
+
+tgo:Disc a owl:Class ;
+    rdfs:subClassOf mo:Release ;
+    rdfs:label "disc"@en , "disco"@es ;
+    rdfs:comment "A 78 rpm (or other single) issue, known by label and disc number (Odeon 30017); each side is a mo:Track."@en ;
+    vs:term_status "testing" .
+
+tgo:discNumber a owl:DatatypeProperty ;
+    rdfs:subPropertyOf mo:catalogue_number ;
+    rdfs:domain mo:Release ;
+    rdfs:range xsd:string ;
+    rdfs:label "disc number"@en , "número de disco"@es ;
+    vs:term_status "testing" .
+
+tgo:side a owl:DatatypeProperty ;
+    rdfs:domain mo:Track ;
+    rdfs:range xsd:string ;
+    rdfs:label "side"@en , "lado"@es ;
+    rdfs:comment "\"A\" or \"B\" as printed on the disc."@en ;
+    vs:term_status "testing" .
+
+tgo:issuedOn a owl:ObjectProperty ;
+    rdfs:domain mo:Signal ;
+    rdfs:range mo:Release ;
+    owl:propertyChainAxiom ( mo:published_as [ owl:inverseOf mo:track ] [ owl:inverseOf mo:record ] ) ;
+    rdfs:label "issued on"@en ;
+    rdfs:comment "Shortcut: a release that has a track carrying this signal."@en ;
+    vs:term_status "testing" .
+
+
+#################################################################
+#   Dates (decision 3)
+#################################################################
+# Every date is a span. tgo:earliest is the placeholder the rest of the system uses (sorting,
+# "before 1955", decades): the first day the date can be. tgo:latest closes the span,
+# tgo:datePrecision says how much is known, tgo:dateAsGiven keeps what the source wrote, so a
+# question about the date can always be answered with the source's own words.
+#   "1959--1960" -> earliest 1959-01-01, latest 1960-12-31, precision range
+#   "1971"       -> earliest 1971-01-01, latest 1971-12-31, precision year
+#   "?"          -> no earliest / latest, precision unknown
+# Where sources disagree, the main graph holds the chosen date (tgo:dateConflict true) and the
+# others are kept as tgo:attestedTime in the shadow graph.
+
+tgo:DateSpan a owl:Class ;
+    rdfs:subClassOf time:TemporalEntity ;
+    rdfs:label "date span"@en ;
+    rdfs:comment "A date as known: the span it falls in, how precise, as the source wrote it, and from which source. The object of event:time. Its rdfs:label is the date in one standard form whatever the source wrote: 1884-11-09, 1967-05, 1967, 1944–1952, by 1957-03-12, unknown."@en ;
+    vs:term_status "stable" .
+
+tgo:earliest a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain tgo:DateSpan ;
+    rdfs:range xsd:date ;
+    rdfs:label "earliest"@en ;
+    rdfs:comment "The first day the date can be: the value to sort and filter by."@en ;
+    vs:term_status "stable" .
+
+tgo:latest a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain tgo:DateSpan ;
+    rdfs:range xsd:date ;
+    rdfs:label "latest"@en ;
+    rdfs:comment "The last day the date can be (the same day as tgo:earliest at day precision)."@en ;
+    vs:term_status "stable" .
+
+tgo:datePrecision a owl:ObjectProperty ;
+    rdfs:domain tgo:DateSpan ;
+    rdfs:range tgo:Precision ;
+    rdfs:label "date precision"@en ;
+    vs:term_status "stable" .
+
+tgo:dateAsGiven a owl:DatatypeProperty ;
+    rdfs:domain tgo:DateSpan ;
+    rdfs:range xsd:string ;
+    rdfs:label "date as given"@en ;
+    rdfs:comment "The date exactly as the source wrote it (\"24-9-1976\", \"9 noviembre 1884\", \"1959--1960\", \"?\"): evidence only; show the span's rdfs:label. A day-first text and a month-first text of the same day (\"3-8-1944\" / 1944-03-08) are one date, not a conflict."@en ;
+    vs:term_status "stable" .
+
+tgo:dateConflict a owl:DatatypeProperty ;
+    rdfs:domain tgo:DateSpan ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "date conflict"@en ;
+    rdfs:comment "True when sources give dates that cannot all be right; the others are tgo:attestedTime."@en ;
+    vs:term_status "stable" .
+
+tgo:confirmedBy a owl:DatatypeProperty ;
+    rdfs:domain tgo:DateSpan ;
+    rdfs:range xsd:string ;
+    rdfs:label "confirmed by"@en ;
+    rdfs:comment "A source that was not used to choose this date and whose own date agrees with it."@en ;
+    vs:term_status "testing" .
+
+tgo:contradictedBy a owl:DatatypeProperty ;
+    rdfs:domain tgo:DateSpan ;
+    rdfs:range xsd:string ;
+    rdfs:label "contradicted by"@en ;
+    rdfs:comment "A source that was not used to choose this date and whose own date does not fit it: the date to check first."@en ;
+    vs:term_status "testing" .
+
+tgo:attestedTime a owl:ObjectProperty ;
+    rdfs:domain event:Event ;
+    rdfs:range tgo:DateSpan ;
+    rdfs:label "attested time"@en ;
+    rdfs:comment "A date one source gives for the event (its tgo:DateSpan carries dcterms:source). Shadow graph: the main graph has one event:time."@en ;
+    vs:term_status "stable" .
+
+tgo:Precision a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "date precision"@en .
+
+tgo:Precisions a skos:ConceptScheme ; skos:prefLabel "date precisions"@en .
+tgo:precision-day a tgo:Precision ; skos:inScheme tgo:Precisions ; skos:prefLabel "day"@en ; skos:notation "day" .
+tgo:precision-month a tgo:Precision ; skos:inScheme tgo:Precisions ; skos:prefLabel "month"@en ; skos:notation "month" .
+tgo:precision-year a tgo:Precision ; skos:inScheme tgo:Precisions ; skos:prefLabel "year"@en ; skos:notation "year" .
+tgo:precision-range a tgo:Precision ; skos:inScheme tgo:Precisions ; skos:prefLabel "range"@en ; skos:notation "range" ;
+    skos:definition "Between two dates of any precision (\"1959--1960\")."@en .
+tgo:precision-unknown a tgo:Precision ; skos:inScheme tgo:Precisions ; skos:prefLabel "unknown"@en ; skos:notation "unknown" .
+
+
+#################################################################
+#   Sessions and style periods (testing: decisions 6 and 7)
+#################################################################
+# mo:RecordingSession groups the performances of one orchestra on one day and place
+# (event:sub_event); sources never state sessions, so they are derived, which
+# dcterms:description says.
+
+tgo:StylePeriod a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "style period"@en , "época"@es ;
+    rdfs:comment """A named period of an orchestra's style (Di Sarli of the 1950s; D'Arienzo with
+Biagi), or of tango as a whole (the Golden Age): curated knowledge, not derived from dates."""@en ;
+    vs:term_status "testing" .
+
+tgo:periodOf a owl:ObjectProperty ;
+    rdfs:domain tgo:StylePeriod ;
+    rdfs:range foaf:Agent ;
+    rdfs:label "period of"@en ;
+    vs:term_status "testing" .
+
+tgo:span a owl:ObjectProperty ;
+    rdfs:range tgo:DateSpan ;
+    rdfs:label "span"@en ;
+    rdfs:comment "When something that is not an event (a style period) holds."@en ;
+    vs:term_status "testing" .
+
+tgo:inPeriod a owl:ObjectProperty ;
+    rdfs:domain mo:Performance ;
+    rdfs:range tgo:StylePeriod ;
+    rdfs:label "in period"@en ;
+    vs:term_status "testing" .
+
+
+#################################################################
+#   Identifiers
+#################################################################
+# Direct Music Ontology properties where they exist (mo:musicbrainz_guid, mo:iswc, mo:isrc,
+# mo:ean); every other source's id as a tgo:ExternalId (Q3: "which entity is TIWC T0370004979?").
+
+tgo:ExternalId a owl:Class ;
+    rdfs:label "external identifier"@en ;
+    rdfs:comment "An id another source uses for the entity: tgo:scheme plus rdf:value."@en ;
+    vs:term_status "stable" .
+
+tgo:externalId a owl:ObjectProperty ;
+    rdfs:range tgo:ExternalId ;
+    rdfs:label "external identifier"@en ;
+    vs:term_status "stable" .
+
+tgo:scheme a owl:ObjectProperty ;
+    rdfs:domain tgo:ExternalId ;
+    rdfs:range skos:Concept ;
+    rdfs:label "identifier scheme"@en ;
+    vs:term_status "stable" .
+
+tgo:IdSchemes a skos:ConceptScheme ; skos:prefLabel "identifier schemes"@en .
+tgo:id-tango-info a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "tango.info"@en ;
+    skos:definition "tango.info ids: works (TIWC, an ISWC or a Z number), performances (TIWC#n), products (EAN-based), tracks, people."@en .
+tgo:id-todotango a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "TodoTango"@en ;
+    skos:definition "TodoTango ids: works, artists, versions (work-n)."@en .
+tgo:id-musicbrainz a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "MusicBrainz"@en .
+tgo:id-wikidata a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "Wikidata"@en .
+tgo:id-discogs a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "Discogs"@en .
+tgo:id-internet-archive a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "Internet Archive"@en .
+tgo:id-sadaic a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "SADAIC"@en .
+tgo:id-isni a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "ISNI"@en .
+tgo:id-ipi a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "IPI"@en .
+tgo:id-viaf a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "VIAF"@en .
+tgo:id-gnd a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "GND"@en .
+tgo:id-dahr a skos:Concept ; skos:inScheme tgo:IdSchemes ; skos:prefLabel "DAHR"@en ;
+    skos:definition "Discography of American Historical Recordings (UCSB)."@en .
+
+
+#################################################################
+#   Lyrics, translations, stories
+#################################################################
+# mo:lyrics (work -> mo:Lyrics), mo:text, dcterms:language, dcterms:creator, dcterms:source.
+
+tgo:translationOf a owl:ObjectProperty ;
+    rdfs:domain mo:Lyrics ;
+    rdfs:range mo:Lyrics ;
+    rdfs:label "translation of"@en ;
+    rdfs:comment "These lyrics translate those (an English \"Cambalache\" of the Spanish text)."@en ;
+    vs:term_status "testing" .
+
+tgo:Story a owl:Class ;
+    rdfs:subClassOf foaf:Document ;
+    rdfs:label "story"@en , "historia"@es ;
+    rdfs:comment "A text about a work, person or orchestra: an anecdote, a biography, an essay. Linked or quoted in short; the text stays with its publisher."@en ;
+    vs:term_status "testing" .
+
+tgo:about a owl:ObjectProperty ;
+    rdfs:subPropertyOf dcterms:subject ;
+    rdfs:domain foaf:Document ;
+    rdfs:label "about"@en ;
+    vs:term_status "testing" .
+
+
+#################################################################
+#   Archive files (Q19-Q21)
+#################################################################
+# A file is a mo:AudioFile. Once it is known which recording it carries, it mo:encodes that
+# recording's master signal (or a tgo:Transfer of it). Until then, and to say how sure the link
+# is, a tgo:Match ties the file to a candidate recording with a tgo:matchLevel.
+
+tgo:Collection a owl:Class ;
+    rdfs:label "collection"@en ;
+    rdfs:comment "A named set of audio files (one folder tree on a drive)."@en ;
+    vs:term_status "testing" .
+
+tgo:inCollection a owl:ObjectProperty ;
+    rdfs:domain mo:AudioFile ;
+    rdfs:range tgo:Collection ;
+    rdfs:label "in collection"@en ;
+    vs:term_status "testing" .
+
+tgo:labelsTrusted a owl:DatatypeProperty ;
+    rdfs:domain tgo:Collection ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "labels trusted"@en ;
+    rdfs:comment "True when the owner vouches for the collection's tags and file names: they are the truth there, and other sources only confirm or contradict them."@en ;
+    vs:term_status "testing" .
+
+tgo:path a owl:DatatypeProperty ;
+    rdfs:domain mo:AudioFile ;
+    rdfs:range xsd:string ;
+    rdfs:label "path"@en ;
+    vs:term_status "testing" .
+
+tgo:fingerprint a owl:DatatypeProperty ;
+    rdfs:domain mo:AudioFile ;
+    rdfs:range xsd:string ;
+    rdfs:label "fingerprint"@en ;
+    rdfs:comment "Chromaprint fingerprint of the first 120 seconds, as fpcalc prints it (compressed, base64)."@en ;
+    vs:term_status "testing" .
+
+tgo:durationSeconds a owl:DatatypeProperty ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "duration (seconds)"@en ;
+    rdfs:comment "Length in seconds, for things mo:duration (milliseconds, tracks and signals) does not cover: files."@en ;
+    vs:term_status "testing" .
+
+tgo:bitrateKbps a owl:DatatypeProperty ;
+    rdfs:domain mo:AudioFile ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "bitrate (kbit/s)"@en ;
+    vs:term_status "testing" .
+
+tgo:sampleRateHz a owl:DatatypeProperty ;
+    rdfs:domain mo:AudioFile ;
+    rdfs:range xsd:integer ;
+    rdfs:label "sample rate (Hz)"@en ;
+    vs:term_status "testing" .
+
+tgo:Match a owl:Class ;
+    rdfs:label "match"@en ;
+    rdfs:comment "A candidate link from an audio file to the recording it carries, with how sure it is and why."@en ;
+    vs:term_status "testing" .
+
+tgo:matchedFile a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain tgo:Match ;
+    rdfs:range mo:AudioFile ;
+    rdfs:label "matched file"@en ;
+    vs:term_status "testing" .
+
+tgo:matchedRecording a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain tgo:Match ;
+    rdfs:range mo:Performance ;
+    rdfs:label "matched recording"@en ;
+    vs:term_status "testing" .
+
+tgo:matchLevel a owl:ObjectProperty ;
+    rdfs:domain tgo:Match ;
+    rdfs:range skos:Concept ;
+    rdfs:label "match level"@en ;
+    vs:term_status "testing" .
+
+tgo:matchBasis a owl:DatatypeProperty ;
+    rdfs:domain tgo:Match ;
+    rdfs:range xsd:string ;
+    rdfs:label "match basis"@en ;
+    rdfs:comment "What the match rests on."@en ;
+    vs:term_status "testing" .
+
+tgo:MatchLevels a skos:ConceptScheme ; skos:prefLabel "how sure a file-to-recording match is"@en .
+tgo:match-trusted-label a skos:Concept ; skos:inScheme tgo:MatchLevels ; skos:prefLabel "trusted label"@en ;
+    skos:definition "The file is in a collection whose labels are trusted, and its label names the recording."@en .
+tgo:match-trusted-twin a skos:Concept ; skos:inScheme tgo:MatchLevels ; skos:prefLabel "same audio as a trusted file"@en ;
+    skos:definition "The file has the same audio (fingerprints) as a file whose label is trusted."@en .
+tgo:match-confirmed a skos:Concept ; skos:inScheme tgo:MatchLevels ; skos:prefLabel "confirmed"@en ;
+    skos:definition "The sources list one fitting recording and a second witness points at it."@en .
+tgo:match-likely a skos:Concept ; skos:inScheme tgo:MatchLevels ; skos:prefLabel "likely"@en ;
+    skos:definition "The sources list one fitting recording; nothing else confirms it."@en .
+
+
+#################################################################
+#   Vocabularies: roles, ensemble types, instruments, genres
+#################################################################
+
+tgo:Role a owl:Class ; rdfs:subClassOf skos:Concept ; rdfs:label "role"@en .
+tgo:Roles a skos:ConceptScheme ; skos:prefLabel "roles in a group or on a recording"@en .
+tgo:role-leader a tgo:Role ; skos:inScheme tgo:Roles ; skos:prefLabel "leader"@en , "director"@es .
+tgo:role-singer a tgo:Role ; skos:inScheme tgo:Roles ; skos:prefLabel "singer"@en , "cantor"@es .
+tgo:role-estribillista a tgo:Role ; skos:inScheme tgo:Roles ; skos:broader tgo:role-singer ; skos:prefLabel "estribillista"@es .
+tgo:role-instrumentalist a tgo:Role ; skos:inScheme tgo:Roles ; skos:prefLabel "instrumentalist"@en , "músico"@es .
+tgo:role-arranger a tgo:Role ; skos:inScheme tgo:Roles ; skos:prefLabel "arranger"@en , "arreglador"@es .
+tgo:role-reciter a tgo:Role ; skos:inScheme tgo:Roles ; skos:prefLabel "reciter"@en , "recitador"@es .
+
+tgo:EnsembleTypes a skos:ConceptScheme ; skos:prefLabel "ensemble types"@en .
+tgo:ensemble-orquesta-tipica a skos:Concept ; skos:inScheme tgo:EnsembleTypes ; skos:prefLabel "orquesta típica"@es , "tango orchestra"@en .
+tgo:ensemble-sexteto a skos:Concept ; skos:inScheme tgo:EnsembleTypes ; skos:prefLabel "sexteto"@es , "sextet"@en .
+tgo:ensemble-quinteto a skos:Concept ; skos:inScheme tgo:EnsembleTypes ; skos:prefLabel "quinteto"@es , "quintet"@en .
+tgo:ensemble-cuarteto a skos:Concept ; skos:inScheme tgo:EnsembleTypes ; skos:prefLabel "cuarteto"@es , "quartet"@en .
+tgo:ensemble-trio a skos:Concept ; skos:inScheme tgo:EnsembleTypes ; skos:prefLabel "trío"@es , "trio"@en .
+tgo:ensemble-duo a skos:Concept ; skos:inScheme tgo:EnsembleTypes ; skos:prefLabel "dúo"@es , "duo"@en .
+tgo:ensemble-guitarras a skos:Concept ; skos:inScheme tgo:EnsembleTypes ; skos:prefLabel "conjunto de guitarras"@es , "guitar group"@en .
+tgo:ensemble-cuerdas a skos:Concept ; skos:inScheme tgo:EnsembleTypes ; skos:prefLabel "orquesta de cuerdas"@es , "string orchestra"@en .
+tgo:ensemble-conjunto a skos:Concept ; skos:inScheme tgo:EnsembleTypes ; skos:prefLabel "conjunto"@es , "ensemble"@en .
+
+tgo:bandoneon a mo:Instrument ; skos:prefLabel "bandoneón"@es , "bandoneon"@en .
+tgo:violin a mo:Instrument ; skos:prefLabel "violín"@es , "violin"@en .
+tgo:piano a mo:Instrument ; skos:prefLabel "piano"@es , "piano"@en .
+tgo:contrabajo a mo:Instrument ; skos:prefLabel "contrabajo"@es , "double bass"@en .
+tgo:guitarra a mo:Instrument ; skos:prefLabel "guitarra"@es , "guitar"@en .
+tgo:violonchelo a mo:Instrument ; skos:prefLabel "violonchelo"@es , "cello"@en .
+tgo:viola a mo:Instrument ; skos:prefLabel "viola"@es , "viola"@en .
+tgo:flauta a mo:Instrument ; skos:prefLabel "flauta"@es , "flute"@en .
+tgo:voz a mo:Instrument ; skos:prefLabel "voz"@es , "voice"@en .
+
+# Genres (testing, decision 9): mo:genre on the work and on the recording (the recording's
+# wins: a vals recorded as a milonga). Two levels; skos:altLabel holds other
+# spellings.
+
+tgo:Genres a skos:ConceptScheme ; skos:prefLabel "tango genres"@en , "géneros"@es .
+
+tgo:genre-tango a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "tango"@es ; skos:altLabel "tango argentino"@es , "tango criollo"@es .
+tgo:genre-tango-cancion a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-tango ;
+    skos:prefLabel "tango canción"@es ; skos:altLabel "canción-tango"@es .
+tgo:genre-tango-milonga a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-tango ;
+    skos:prefLabel "tango milonga"@es ; skos:altLabel "milonga-tango"@es .
+tgo:genre-tango-campero a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-tango ;
+    skos:prefLabel "tango campero"@es .
+tgo:genre-tango-nuevo a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-tango ;
+    skos:prefLabel "tango nuevo"@es ; skos:altLabel "tango contemporaneo"@es .
+tgo:genre-electrotango a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-tango ;
+    skos:prefLabel "electrotango"@es ; skos:altLabel "electro"@es , "techno tango"@es .
+tgo:genre-vals a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "vals"@es ; skos:altLabel "tango vals"@es , "vals criollo"@es , "vals canción"@es .
+tgo:genre-vals-peruano a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-vals ;
+    skos:prefLabel "vals peruano"@es .
+tgo:genre-milonga a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "milonga"@es ; skos:altLabel "milonga tangueada"@es , "milonga criolla"@es .
+tgo:genre-milonga-candombe a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-milonga ;
+    skos:prefLabel "milonga candombe"@es .
+tgo:genre-milonga-campera a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-milonga ;
+    skos:prefLabel "milonga campera"@es .
+tgo:genre-milongon a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-milonga ;
+    skos:prefLabel "milongón"@es .
+tgo:genre-candombe a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "candombe"@es .
+tgo:genre-cancion a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "canción"@es ; skos:altLabel "canción criolla"@es , "canción campera"@es .
+tgo:genre-recitado a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "recitado"@es ; skos:altLabel "poema"@es , "poema lunfardo"@es , "poema evocativo"@es , "recitado cómico"@es .
+tgo:genre-folklore a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "folklore"@es ; skos:definition "Argentine and Uruguayan folk forms recorded by tango artists."@en .
+tgo:genre-zamba a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-folklore ; skos:prefLabel "zamba"@es .
+tgo:genre-chacarera a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-folklore ; skos:prefLabel "chacarera"@es .
+tgo:genre-estilo a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-folklore ; skos:prefLabel "estilo"@es .
+tgo:genre-cifra a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-folklore ; skos:prefLabel "cifra"@es .
+tgo:genre-gato a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-folklore ; skos:prefLabel "gato"@es .
+tgo:genre-tonada a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-folklore ; skos:prefLabel "tonada"@es .
+tgo:genre-pericon a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:broader tgo:genre-folklore ; skos:prefLabel "pericón"@es .
+tgo:genre-ranchera a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "ranchera"@es ; skos:definition "The Argentine ranchera, a mazurka-like dance in 3/4."@en .
+tgo:genre-pasodoble a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "pasodoble"@es ; skos:altLabel "paso doble"@es .
+tgo:genre-foxtrot a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "foxtrot"@en ; skos:altLabel "fox trot"@en , "fox-trot"@en , "slow fox"@en .
+tgo:genre-polca a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "polca"@es ; skos:altLabel "polca tangueada"@es .
+tgo:genre-marcha a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ; skos:prefLabel "marcha"@es .
+tgo:genre-corrido a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ; skos:prefLabel "corrido"@es .
+tgo:genre-shimmy a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ; skos:prefLabel "shimmy"@en .
+tgo:genre-rumba a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ; skos:prefLabel "rumba"@es .
+tgo:genre-bolero a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ; skos:prefLabel "bolero"@es .
+tgo:genre-habanera a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ; skos:prefLabel "habanera"@es .
+tgo:genre-maxixe a mo:Genre , skos:Concept ; skos:inScheme tgo:Genres ; skos:topConceptOf tgo:Genres ;
+    skos:prefLabel "maxixe"@pt ; skos:altLabel "maxixa"@es .

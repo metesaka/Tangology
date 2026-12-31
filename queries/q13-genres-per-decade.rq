@@ -1,0 +1,10 @@
+# Q13. How many tangos, valses and milongas did each orchestra record per decade?
+SELECT ?leader ?decade (SUM(?t) AS ?tangos) (SUM(?v) AS ?valses) (SUM(?m) AS ?milongas) (COUNT(?rec) AS ?all) WHERE {
+  VALUES ?l { agent:181 agent:184 agent:118 agent:109 agent:368 }
+  ?rec tgo:leader ?l ; event:time/tgo:earliest ?d . ?l foaf:name ?leader .
+  OPTIONAL { ?rec mo:genre ?g0 }
+  BIND(COALESCE(?g0, tgo:none) AS ?g)
+  BIND(FLOOR(YEAR(?d) / 10) * 10 AS ?decade)
+  BIND(IF(?g = tgo:genre-tango, 1, 0) AS ?t) BIND(IF(?g = tgo:genre-vals, 1, 0) AS ?v) BIND(IF(?g = tgo:genre-milonga, 1, 0) AS ?m)
+}
+GROUP BY ?leader ?decade ORDER BY ?leader ?decade

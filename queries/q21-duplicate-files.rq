@@ -1,0 +1,7 @@
+# Q21. Which recordings do I have more than once, and how do the copies compare?
+SELECT ?recording (COUNT(?f) AS ?files) (GROUP_CONCAT(?copy; separator="  |  ") AS ?copies) WHERE {
+  ?m tgo:matchedFile ?f ; tgo:matchedRecording ?rec . ?rec rdfs:label ?recording .
+  ?f tgo:path ?path . OPTIONAL { ?f tgo:bitrateKbps ?kbps } OPTIONAL { ?f tgo:durationSeconds ?s }
+  BIND(CONCAT(COALESCE(STR(?kbps), "?"), " kbps, ", COALESCE(STR(?s), "?"), " s: ", REPLACE(?path, "^.*/", "")) AS ?copy)
+}
+GROUP BY ?rec ?recording HAVING (COUNT(?f) > 1) ORDER BY DESC(?files) LIMIT 200

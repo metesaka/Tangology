@@ -1,0 +1,11 @@
+# Q2. Every recorded version of "Cambalache", by orchestra, singer and date (dated ones first).
+SELECT ?date ?leader ?singers ?rec WHERE {
+  { SELECT ?rec (SAMPLE(?ln) AS ?leader) (GROUP_CONCAT(DISTINCT ?sn; separator=", ") AS ?singers) WHERE {
+      ?work dcterms:title "Cambalache" . ?rec mo:performance_of ?work .
+      OPTIONAL { ?rec tgo:leader/foaf:name ?ln }
+      OPTIONAL { ?rec mo:singer/foaf:name ?sn }
+    } GROUP BY ?rec }
+  ?rec event:time ?t .
+  OPTIONAL { ?t rdfs:label ?date } OPTIONAL { ?t tgo:earliest ?e }
+}
+ORDER BY DESC(BOUND(?e)) ?e

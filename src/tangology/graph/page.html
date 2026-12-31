@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Tangology graph</title>
+<style>
+:root { --bg:#faf8f5; --fg:#222; --mute:#7a746c; --line:#e4dfd8; --acc:#8b2e2e; --chip:#f1ece5; --on:#efdede; }
+* { box-sizing:border-box }
+body { margin:0; font:14px/1.4 system-ui, sans-serif; color:var(--fg); background:var(--bg); height:100vh;
+  display:grid; grid-template-columns:310px 1fr; grid-template-rows:auto 1fr; }
+header { grid-column:1 / -1; display:flex; gap:16px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line); background:#fff }
+header h1 { font-size:16px; margin:0 } .stats { color:var(--mute); font-size:12px }
+#searchbox { position:relative; margin-left:auto; width:460px }
+#search { width:100%; padding:6px 10px; border:1px solid var(--line); border-radius:6px; font:inherit }
+#hits { position:absolute; top:36px; left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:6px; max-height:65vh;
+  overflow:auto; z-index:10; box-shadow:0 6px 20px #0002; display:none }
+#hits div { padding:5px 10px; cursor:pointer } #hits div:hover, #hits div.sel { background:var(--chip) }
+.kind { font-size:11px; color:#fff; background:#a99; border-radius:3px; padding:0 4px; margin-left:4px }
+.kind.agent { background:#6a8caf } .kind.work { background:#8a6aaf } .kind.recording { background:#af8a6a }
+aside { overflow:auto; border-right:1px solid var(--line); padding:6px 8px 20px }
+aside h2 { font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--mute); margin:12px 6px 4px }
+.ex { padding:5px 8px; border-radius:6px; cursor:pointer; font-size:13px } .ex:hover { background:var(--chip) } .ex.on { background:var(--on) }
+#notetext { width:100%; height:70px; font:inherit; font-size:13px; padding:6px; border:1px solid var(--line); border-radius:6px }
+.note { font-size:12.5px; padding:6px 8px; border-left:3px solid var(--acc); background:#fff; margin:6px 0; border-radius:0 6px 6px 0 }
+.note .at { color:var(--mute); font-size:11px } .note a { cursor:pointer; color:var(--acc); font-size:11px }
+main { overflow:hidden; display:flex; flex-direction:column; min-width:0 }
+#editorwrap { padding:8px 12px 0 }
+#editor { width:100%; height:230px; font:13px/1.45 ui-monospace, Menlo, monospace; padding:8px; border:1px solid var(--line); border-radius:6px;
+  resize:vertical; tab-size:2; background:#fff }
+.bar { display:flex; gap:8px; align-items:center; padding:6px 0 }
+button { padding:5px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; font:inherit; font-size:13px }
+button.primary { background:var(--acc); color:#fff; border-color:var(--acc) } button:hover { filter:brightness(.96) }
+.hint { color:var(--mute); font-size:12px } #status { color:var(--mute); font-size:12px; margin-left:auto }
+#err { color:#a00; white-space:pre-wrap; font:12px ui-monospace, monospace; margin:0 12px; display:none; background:#fff4f4; padding:8px; border-radius:6px }
+#prefixes { display:none; font:12px ui-monospace, monospace; color:var(--mute); white-space:pre; background:#fff; border:1px solid var(--line);
+  border-radius:6px; padding:6px 8px; margin-bottom:6px; max-height:180px; overflow:auto }
+#out { flex:1; overflow:hidden; padding:0 12px 12px; display:flex; gap:12px; min-height:0 }
+#results { flex:1; overflow:auto; min-width:0 }
+table.res { border-collapse:collapse; background:#fff; font-size:13px }
+table.res th, table.res td { border:1px solid var(--line); padding:4px 8px; vertical-align:top; text-align:left }
+table.res th { position:sticky; top:0; background:#f4efe8; z-index:1 } table.res td.n { color:var(--mute); font-size:11px }
+.id { color:var(--mute); font-size:11px; display:block }
+a.iri { color:var(--acc); text-decoration:none; cursor:pointer } a.iri:hover { text-decoration:underline }
+a.web { color:#36c; font-size:12px; word-break:break-all }
+#entity { width:500px; flex:none; overflow:auto; background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px 12px; display:none }
+#entity h3 { margin:0 28px 2px 0; font-size:15px } #entity code { font-size:12px; color:var(--mute) }
+#entity .x { float:right; padding:0 8px } .types { margin:6px 0 } .types span { background:var(--chip); border-radius:3px; padding:1px 5px; margin-right:4px; font-size:12px }
+table.props { border-collapse:collapse; width:100%; font-size:12.5px; margin:4px 0 }
+table.props th { text-align:left; vertical-align:top; color:var(--mute); font-weight:normal; padding:3px 8px 3px 0; white-space:nowrap; width:1%; }
+table.props td { padding:3px 0; vertical-align:top } table.props table.props { margin:2px 0 4px 6px; border-left:2px solid var(--line); padding-left:6px }
+table.props th a.iri { color:var(--mute) }
+.g { font-size:10px; background:#e7eef6; color:#456; border-radius:3px; padding:0 4px }
+details { margin:3px 0; font-size:12.5px } summary { cursor:pointer; color:var(--mute) } details div { padding-left:14px }
+a.more { cursor:pointer; color:#36c; font-size:12px }
+h4 { margin:12px 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--mute) }
+</style></head>
+<body>
+<header>
+  <h1>Tangology graph</h1><span class="stats" id="stats"></span>
+  <div id="searchbox"><input id="search" placeholder="Find a person, orchestra, work, recording, release… (e.g. di sarli rufino)" autocomplete="off"><div id="hits"></div></div>
+</header>
+<aside>
+  <div id="examples"></div>
+  <h2>Note a shortcoming</h2>
+  <textarea id="notetext" placeholder="What's wrong or missing? The query in the editor and the open entity are saved with it."></textarea>
+  <div class="bar"><button onclick="saveNote()">Save note</button><span class="hint" id="notehint"></span></div>
+  <div id="notes"></div>
+</aside>
+<main>
+  <div id="editorwrap">
+    <div id="prefixes"></div>
+    <textarea id="editor" spellcheck="false"></textarea>
+    <div class="bar">
+      <button class="primary" onclick="run()">Run ▶</button><span class="hint">Ctrl+Enter</span>
+      <button onclick="csv()">Download CSV</button>
+      <button onclick="togglePrefixes()">Prefixes</button>
+      <span class="hint">prefixes are added for you · click any name to see everything about it</span>
+      <span id="status"></span>
+    </div>
+  </div>
+  <div id="err"></div>
+  <div id="out"><div id="results"></div><div id="entity"></div></div>
+</main>
+<script>
+const BOOT = /*BOOT*/null;
+const P = BOOT.prefixes;
+const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+const OWN = Object.values(P);
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let current = null, currentEntity = null, notes = BOOT.notes || [];
+
+function prefixOf(iri) {
+  let best = null;
+  for (const [p, ns] of Object.entries(P)) if (iri.startsWith(ns) && (!best || ns.length > P[best].length)) best = p;
+  return best;
+}
+function short(iri) { const p = prefixOf(iri); return p ? p + ':' + iri.slice(P[p].length) : iri; }
+function curie(iri) {  // a form that is valid inside a query
+  const p = prefixOf(iri), local = p ? iri.slice(P[p].length) : null;
+  return p && /^[A-Za-z0-9_]([A-Za-z0-9_.-]*[A-Za-z0-9_-])?$/.test(local) ? p + ':' + local : '<' + iri + '>';
+}
+function cell(t, L) {
+  if (!t) return '';
+  if (t.t === 'iri') {
+    if (!OWN.some(ns => t.v.startsWith(ns)) && /^https?:/.test(t.v))
+      return '<a class="web" href="' + esc(t.v) + '" target="_blank" rel="noopener">' + esc(t.v) + '</a>';
+    const lab = L && L[t.v], s = short(t.v);
+    return '<a class="iri" data-iri="' + esc(t.v) + '">' + esc(lab || s) + '</a>' + (lab && lab !== s ? '<span class="id">' + esc(s) + '</span>' : '');
+  }
+  if (t.t === 'lit') return esc(t.v) + (t.lang ? ' <span class="id" style="display:inline">@' + esc(t.lang) + '</span>' : '');
+  return esc(t.v);
+}
+
+// ---------- examples, editor
+function renderExamples() {
+  let h = '', group = null;
+  for (const e of BOOT.examples) {
+    if (e.group !== group) { group = e.group; h += '<h2>' + esc(group) + '</h2>'; }
+    h += '<div class="ex' + (current === e.file ? ' on' : '') + '" data-file="' + esc(e.file) + '">' + esc(e.title) + '</div>';
+  }
+  $('#examples').innerHTML = h;
+}
+$('#examples').addEventListener('click', ev => {
+  const d = ev.target.closest('.ex'); if (!d) return;
+  const e = BOOT.examples.find(x => x.file === d.dataset.file);
+  current = e.file; $('#editor').value = e.query; renderExamples(); run();
+});
+const ed = $('#editor');
+ed.addEventListener('keydown', ev => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); run(); }
+  else if (ev.key === 'Tab') { ev.preventDefault(); insertText('  '); }
+});
+ed.addEventListener('input', () => localStorage.setItem('tgo-query', ed.value));
+function insertText(s) {
+  const a = ed.selectionStart, b = ed.selectionEnd;
+  ed.value = ed.value.slice(0, a) + s + ed.value.slice(b); ed.selectionStart = ed.selectionEnd = a + s.length; ed.focus();
+  localStorage.setItem('tgo-query', ed.value);
+}
+function togglePrefixes() {
+  const box = $('#prefixes');
+  box.textContent = Object.entries(P).map(([p, ns]) => 'PREFIX ' + p + ': <' + ns + '>').join('\n');
+  box.style.display = box.style.display === 'block' ? 'none' : 'block';
+}
+
+// ---------- running
+async function post(url, body) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  return r;
+}
+async function run() {
+  const q = ed.value; localStorage.setItem('tgo-query', q);
+  $('#status').textContent = 'running…'; $('#err').style.display = 'none';
+  const d = await (await post('/api/query', {query: q})).json();
+  showResult(d);
+}
+function showResult(d) {
+  if (d.error) { $('#err').textContent = d.error; $('#err').style.display = 'block'; $('#status').textContent = ''; $('#results').innerHTML = ''; return; }
+  if ('boolean' in d) { $('#results').innerHTML = '<p><b>' + d.boolean + '</b></p>'; $('#status').textContent = d.ms + ' ms'; return; }
+  const L = d.labels || {};
+  let h = '<table class="res"><thead><tr><th></th>' + d.vars.map(v => '<th>' + esc(v) + '</th>').join('') + '</tr></thead><tbody>';
+  d.rows.forEach((row, i) => { h += '<tr><td class="n">' + (i + 1) + '</td>' + row.map(c => '<td>' + cell(c, L) + '</td>').join('') + '</tr>'; });
+  h += '</tbody></table>';
+  if (!d.rows.length) h = '<p class="hint">No rows.</p>';
+  $('#results').innerHTML = h;
+  $('#status').textContent = d.rows.length.toLocaleString() + (d.more ? '+ rows (download CSV for all)' : ' rows') + ' · ' + d.ms + ' ms';
+}
+async function csv() {
+  const r = await post('/api/csv', {query: ed.value});
+  if (!r.ok) { const d = await r.json(); $('#err').textContent = d.error; $('#err').style.display = 'block'; return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob());
+  a.download = (current ? current.replace(/\.rq$/, '') : 'query') + '.csv'; a.click();
+}
+
+// ---------- entity panel
+document.addEventListener('click', ev => {
+  const ins = ev.target.closest('button.ins'); if (ins) { insertText(ins.dataset.curie); return; }
+  const a = ev.target.closest('a.iri'); if (a) { ev.preventDefault(); openEntity(a.dataset.iri); return; }
+  const m = ev.target.closest('a.more');
+  if (m) {
+    ed.value = 'SELECT ?x ?label WHERE {\n  ?x ' + curie(m.dataset.p) + ' ' + curie(currentEntity) + ' .\n  OPTIONAL { ?x rdfs:label ?label }\n}\nLIMIT 2000\n';
+    current = null; renderExamples(); run();
+  }
+});
+async function openEntity(iri) {
+  const d = await (await fetch('/api/entity?iri=' + encodeURIComponent(iri))).json();
+  renderEntity(d);
+}
+function propTable(rows, L) {
+  const groups = new Map();
+  for (const r of rows) { if (!groups.has(r.p)) groups.set(r.p, []); groups.get(r.p).push(r); }
+  let h = '<table class="props">';
+  for (const [p, rs] of groups) {
+    h += '<tr><th title="' + esc(L[p] || p) + '"><a class="iri" data-iri="' + esc(p) + '">' + esc(short(p)) + '</a></th><td>';
+    h += rs.map(r => '<div>' + cell(r.o, L) + (r.g && r.g !== 'music' ? ' <span class="g">' + esc(r.g) + '</span>' : '') +
+                     (r.nested ? propTable(r.nested, L) : '') + '</div>').join('');
+    h += '</td></tr>';
+  }
+  return h + '</table>';
+}
+function renderEntity(d) {
+  currentEntity = d.iri;
+  const L = d.labels || {}, box = $('#entity');
+  const types = d.out.filter(r => r.p === RDF_TYPE).map(r => '<span>' + esc(short(r.o.v)) + '</span>').join('');
+  let h = '<button class="x" onclick="closeEntity()">×</button><h3>' + esc(L[d.iri] || short(d.iri)) + '</h3>' +
+    '<code>' + esc(short(d.iri)) + '</code> <button class="ins" data-curie="' + esc(curie(d.iri)) + '">put in query</button>' +
+    '<div class="types">' + types + '</div>';
+  const rest = d.out.filter(r => r.p !== RDF_TYPE);
+  h += rest.length ? propTable(rest, L) : '<p class="hint">No statements about it.</p>';
+  if (d.in.length) {
+    h += '<h4>Pointing here</h4>';
+    for (const b of d.in) {
+      h += '<details' + (b.count <= 15 ? ' open' : '') + '><summary>← <a class="iri" data-iri="' + esc(b.p) + '">' + esc(short(b.p)) +
+        '</a> from ' + b.count.toLocaleString() + '</summary>' + b.sample.map(t => '<div>' + cell(t, L) + '</div>').join('');
+      if (b.count > b.sample.length) h += '<div><a class="more" data-p="' + esc(b.p) + '">list all ' + b.count.toLocaleString() + ' as a query…</a></div>';
+      h += '</details>';
+    }
+  }
+  box.innerHTML = h; box.style.display = 'block'; box.scrollTop = 0;
+}
+function closeEntity() { $('#entity').style.display = 'none'; currentEntity = null; }
+
+// ---------- search
+let timer = null, hits = [], sel = -1;
+$('#search').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 180); });
+$('#search').addEventListener('keydown', ev => {
+  if (ev.key === 'ArrowDown') { sel = Math.min(sel + 1, hits.length - 1); drawHits(); ev.preventDefault(); }
+  else if (ev.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); drawHits(); ev.preventDefault(); }
+  else if (ev.key === 'Enter' && hits.length) { pick(hits[Math.max(sel, 0)].iri); }
+  else if (ev.key === 'Escape') { $('#hits').style.display = 'none'; }
+});
+async function search() {
+  const q = $('#search').value.trim();
+  if (q.length < 2) { $('#hits').style.display = 'none'; return; }
+  hits = await (await fetch('/api/search?q=' + encodeURIComponent(q))).json(); sel = -1; drawHits();
+}
+function drawHits() {
+  const box = $('#hits');
+  box.innerHTML = hits.length ? hits.map((h, i) => '<div class="' + (i === sel ? 'sel' : '') + '" data-iri="' + esc(h.iri) + '">' + esc(h.label) +
+    ' <span class="kind ' + esc(h.kind) + '">' + esc(h.kind) + '</span>' + (h.match !== h.label ? '<span class="id">' + esc(h.match) + '</span>' : '') +
+    '<span class="id">' + esc(short(h.iri)) + '</span></div>').join('') : '<div class="hint">nothing found</div>';
+  box.style.display = 'block';
+}
+$('#hits').addEventListener('click', ev => { const d = ev.target.closest('[data-iri]'); if (d) pick(d.dataset.iri); });
+document.addEventListener('click', ev => { if (!ev.target.closest('#searchbox')) $('#hits').style.display = 'none'; });
+function pick(iri) { $('#hits').style.display = 'none'; openEntity(iri); }
+
+// ---------- notes
+function renderNotes() {
+  $('#notes').innerHTML = notes.slice().reverse().map(n => '<div class="note"><div class="at">' + esc(n.at.replace('T', ' ')) +
+    (n.entity ? ' · ' + esc(short(n.entity)) : '') + '</div>' + esc(n.text) +
+    (n.query ? ' <a data-note="' + esc(n.id) + '">load its query</a>' : '') + '</div>').join('');
+}
+$('#notes').addEventListener('click', ev => {
+  const a = ev.target.closest('a[data-note]'); if (!a) return;
+  const n = notes.find(x => x.id === a.dataset.note); ed.value = n.query; current = null; renderExamples(); run();
+  if (n.entity) openEntity(n.entity);
+});
+async function saveNote() {
+  const text = $('#notetext').value.trim(); if (!text) return;
+  const r = await post('/api/note', {text, query: ed.value, entity: currentEntity});
+  const d = await r.json();
+  if (d.note) { notes.push(d.note); renderNotes(); $('#notetext').value = ''; $('#notehint').textContent = 'saved'; setTimeout(() => $('#notehint').textContent = '', 2000); }
+  else $('#notehint').textContent = d.error || 'not saved';
+}
+
+// ---------- start
+(function start() {
+  const s = BOOT.stats || {};
+  if (s.graphs) {
+    const total = Object.values(s.graphs).reduce((a, b) => a + b, 0);
+    $('#stats').textContent = (total / 1e6).toFixed(1) + ' M statements · built ' + (s.built || '').replace('T', ' ');
+  }
+  if (BOOT.preload) { current = BOOT.preload.file; ed.value = BOOT.preload.query; showResult(BOOT.preload.result); }
+  else ed.value = localStorage.getItem('tgo-query') || BOOT.examples[0].query;
+  renderExamples(); renderNotes();
+  if (BOOT.entity) renderEntity(BOOT.entity);
+})();
+</script>
+</body></html>

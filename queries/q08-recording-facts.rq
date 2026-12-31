@@ -1,0 +1,11 @@
+# Q8. When, where and for which label was this recording made, how long is it, and what are its disc and matrix numbers?
+# rec:14063 is Tanturi's "La cumparsita" of 1940; any recording id works.
+SELECT ?what ?date ?precision ?place ?disc ?matrix ?seconds WHERE {
+  BIND(rec:14063 AS ?rec)
+  ?rec rdfs:label ?what ; event:time ?t ; mo:recorded_as ?sig .
+  OPTIONAL { ?t rdfs:label ?date } OPTIONAL { ?t tgo:datePrecision/skos:notation ?precision }
+  OPTIONAL { ?rec event:place/rdfs:label ?place }
+  OPTIONAL { ?sig tgo:matrixNumber ?matrix }
+  OPTIONAL { ?sig mo:duration ?ms BIND(ROUND(?ms / 1000) AS ?seconds) }
+  OPTIONAL { ?sig mo:published_as ?side . ?d a tgo:Disc ; mo:record/mo:track ?side ; rdfs:label ?disc }
+}

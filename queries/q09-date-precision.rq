@@ -1,0 +1,5 @@
+# Q9. How exactly are recordings dated (day, month, year, range, unknown)?
+SELECT ?precision (COUNT(?rec) AS ?recordings) WHERE {
+  ?rec a mo:Performance ; event:time/tgo:datePrecision/skos:notation ?precision .
+}
+GROUP BY ?precision ORDER BY DESC(?recordings)

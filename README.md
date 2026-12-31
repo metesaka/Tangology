@@ -44,10 +44,36 @@ teachers and venues.
 - The project is also a place to experiment with storage models — relational, RDF and
   property graph — over the same data.
 
+## Try it
+
+The repository holds the ontology, the example queries and the tools, but no data. One recording
+with everything filled in (`ontology/examples.ttl`) is enough to try them. The full graph is not published.
+
+```sh
+python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+export PYTHONPATH=src
+python -m tangology.graph load ontology/examples.ttl    # the example + the ontology -> data/graph/store
+python -m tangology.graph serve                         # query page on http://localhost:8767
+python -m pytest tests
+python review_ontology.py                               # browse the ontology on http://localhost:8766
+```
+
+- `ontology/tgo.ttl` — the ontology, `ontology/examples.ttl` — one recording described with it
+- `docs/competency-questions.md` — the questions the model has to answer
+- `queries/` — those questions in SPARQL
+- `src/tangology/graph/` — load, query and serve a graph
+
+## Data and sources
+
+No dataset, lyrics, article text or audio is in this repository. Source names (tango.info, TodoTango,
+MusicBrainz, Wikidata, Discogs and others) say whose identifier or date a statement carries. Their
+content belongs to them and is under their own terms; this project is not affiliated with any of them.
+
 ## Status
 
-Early stage. Data collection and modelling are under way; nothing is published yet.
+Early stage. Data collection and modelling are under way; no data is published yet.
+Identifiers start with `urn:tango-ontology/`, a placeholder: they will change once there is a permanent address.
 
 ## License
 
-MIT
+[MIT](LICENSE), for the code and the ontology.

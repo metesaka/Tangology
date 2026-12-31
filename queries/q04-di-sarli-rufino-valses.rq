@@ -1,0 +1,7 @@
+# Q4. Which valses did Carlos Di Sarli record with Roberto Rufino, in date order?
+SELECT ?date ?title ?rec WHERE {
+  ?rec tgo:leader agent:181 ; mo:singer agent:191 ; mo:performance_of ?w ; dcterms:title ?title ; event:time ?t .
+  FILTER(EXISTS { ?rec mo:genre tgo:genre-vals } || EXISTS { ?w mo:genre tgo:genre-vals })
+  OPTIONAL { ?t rdfs:label ?date } OPTIONAL { ?t tgo:earliest ?e }
+}
+ORDER BY ?e

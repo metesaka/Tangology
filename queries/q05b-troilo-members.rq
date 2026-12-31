@@ -1,0 +1,10 @@
+# Q5b. Who played or sang in Troilo's orchestra, and when (from the membership sources)?
+SELECT DISTINCT ?member ?role ?instrument ?from ?to ?source WHERE {
+  ?p tgo:memberOf agent:944 ; foaf:name ?member .
+  OPTIONAL { ?m mo:artist ?p ; mo:group agent:944 .
+    OPTIONAL { ?m tgo:role/skos:prefLabel ?role FILTER(LANG(?role) = "en") }
+    OPTIONAL { ?m mo:primary_instrument/skos:prefLabel ?instrument FILTER(LANG(?instrument) = "en") }
+    OPTIONAL { ?m dcterms:source ?source }
+    OPTIONAL { ?m event:time ?t . OPTIONAL { ?t tgo:earliest ?from } OPTIONAL { ?t tgo:latest ?to } } }
+}
+ORDER BY ?role ?from ?member

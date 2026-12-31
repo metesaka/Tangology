@@ -1,5 +1,18 @@
-# Everything stays local for now; only the files listed below are tracked.
+# Only the files listed below are tracked; data/ and everything else at the top stays local.
 /*
 !/.gitignore
+!/CNAME
 !/README.md
 !/LICENSE
+!/requirements.txt
+!/ontology/
+!/docs/
+!/queries/
+!/review_ontology.py
+!/tests/
+!/src/
+/src/*
+!/src/tangology/
+/src/tangology/*
+!/src/tangology/graph/
+__pycache__/

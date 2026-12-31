@@ -1,0 +1,9 @@
+# Q15. Who wrote this work (La cumparsita, work:1022), and which are its earliest recordings?
+# Ordered by the latest possible date, so a vague "1900-1935" doesn't count as the first.
+SELECT ?title ?composers ?lyricists ?recorded ?recording WHERE {
+  { SELECT (GROUP_CONCAT(DISTINCT ?cn; separator=", ") AS ?composers) (GROUP_CONCAT(DISTINCT ?ln; separator=", ") AS ?lyricists) WHERE {
+      OPTIONAL { work:1022 tgo:composer/foaf:name ?cn } OPTIONAL { work:1022 tgo:lyricist/foaf:name ?ln } } }
+  work:1022 dcterms:title ?title .
+  ?r mo:performance_of work:1022 ; event:time ?t ; rdfs:label ?recording . ?t tgo:latest ?l ; rdfs:label ?recorded .
+}
+ORDER BY ?l LIMIT 5

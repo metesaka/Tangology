@@ -1,0 +1,11 @@
+# Q1. Which tangos did Enrique Santos Discépolo write words for, and who composed the music?
+# Swap agent:56 for any lyricist (find ids with the search box).
+SELECT ?work ?title (GROUP_CONCAT(DISTINCT ?composer; separator=", ") AS ?music)
+       (GROUP_CONCAT(DISTINCT ?coName; separator=", ") AS ?otherLyricists) (COUNT(DISTINCT ?rec) AS ?recordings)
+WHERE {
+  ?work tgo:lyricist agent:56 ; dcterms:title ?title .
+  OPTIONAL { ?work tgo:composer/foaf:name ?composer }
+  OPTIONAL { ?work tgo:lyricist ?co FILTER(?co != agent:56) ?co foaf:name ?coName }
+  OPTIONAL { ?rec mo:performance_of ?work }
+}
+GROUP BY ?work ?title ORDER BY ?title

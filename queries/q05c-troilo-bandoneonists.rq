@@ -1,0 +1,6 @@
+# Q5c. Which bandoneonists recorded in Troilo's orchestra, or were members of it?
+SELECT DISTINCT ?player WHERE {
+  ?p mo:primary_instrument tgo:bandoneon ; foaf:name ?player .
+  { ?p tgo:memberOf agent:944 } UNION { ?m mo:artist ?p ; mo:group agent:944 } UNION { ?rec tgo:leader agent:118 ; mo:performer ?p }
+}
+ORDER BY ?player

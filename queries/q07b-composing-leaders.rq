@@ -1,0 +1,7 @@
+# Which orchestra leaders also composed, and how many works each?
+SELECT ?leader (COUNT(DISTINCT ?w) AS ?works) (COUNT(DISTINCT ?rec) AS ?recordingsLed) WHERE {
+  ?p a tgo:Leader , tgo:Composer ; foaf:name ?leader .
+  ?w tgo:composer ?p .
+  OPTIONAL { ?rec tgo:leader ?p }
+}
+GROUP BY ?p ?leader ORDER BY DESC(?works) LIMIT 100

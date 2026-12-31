@@ -1,0 +1,8 @@
+# What is in the graph: how many things of each kind.
+SELECT ?kind (COUNT(?x) AS ?count) WHERE {
+  ?x a ?class .
+  FILTER(?class IN (foaf:Person, mo:MusicGroup, tgo:Orchestra, mo:MusicalWork, mo:Performance, mo:Release, tgo:Disc,
+                    mo:Track, mo:Stream, tgo:Transfer, mo:AudioFile, mo:Label, mo:Membership))
+  BIND(REPLACE(STR(?class), "^.*[/#]", "") AS ?kind)
+}
+GROUP BY ?kind ORDER BY DESC(?count)
